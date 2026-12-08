@@ -20,9 +20,58 @@ if (!class_exists('Clientify_Api')) {
         var $ssl_verify = true;
         var $http_version = '1.1'; // Versión de HTTP a usar
 
+        // Authorization esperada por URL, para restaurarla en el hook de Requests
+        private static $pending_auth = array();
+
         public function __construct()
         {
             $this->api_key = get_option('CLIENTIFY_API_KEY');
+            self::register_auth_guard();
+        }
+
+        /**
+         * Protege la cabecera Authorization de nuestras peticiones frente a otros
+         * plugins que la sobrescriben en todas las peticiones salientes (p. ej. con
+         * "Bearer"), lo que provoca auth_scheme_unsupported en la API de Clientify.
+         */
+        private static function register_auth_guard()
+        {
+            if (has_filter('http_request_args', array(__CLASS__, 'restore_auth_header'))) {
+                return;
+            }
+            add_filter('http_request_args', array(__CLASS__, 'restore_auth_header'), PHP_INT_MAX, 2);
+            add_action('requests-requests.before_request', array(__CLASS__, 'restore_auth_header_requests'), PHP_INT_MAX, 5);
+        }
+
+        public static function restore_auth_header($args, $url)
+        {
+            if (empty($args['clientify_auth'])) {
+                return $args;
+            }
+            $headers = isset($args['headers']) && is_array($args['headers']) ? $args['headers'] : array();
+            $args['headers'] = self::set_auth($headers, $args['clientify_auth']);
+            self::$pending_auth[$url] = $args['clientify_auth'];
+            return $args;
+        }
+
+        public static function restore_auth_header_requests(&$url, &$headers, &$data, &$type, &$options)
+        {
+            if (!isset(self::$pending_auth[$url])) {
+                return;
+            }
+            $headers = self::set_auth(is_array($headers) ? $headers : array(), self::$pending_auth[$url]);
+            unset(self::$pending_auth[$url]);
+        }
+
+        private static function set_auth($headers, $auth)
+        {
+            foreach (array_keys($headers) as $name) {
+                if (strtolower($name) === 'authorization') {
+                    unset($headers[$name]);
+                }
+            }
+            $headers['Authorization'] = $auth;
+            return $headers;
         }
 
         /**
@@ -33,6 +82,8 @@ if (!class_exists('Clientify_Api')) {
             if ( $retry_count > 0 ) {
                 error_log("Clientify API: Reintento $retry_count para $method $url");
             }
+
+            $args['clientify_auth'] = $args['headers']['Authorization'];
 
             if ($method === 'GET') {
                 $response = wp_remote_get($url, $args);
@@ -149,6 +200,7 @@ if (!class_exists('Clientify_Api')) {
                 'httpversion' => $this->http_version,
                 'sslverify'   => $this->ssl_verify,
             );
+            $args['clientify_auth'] = $args['headers']['Authorization'];
             wp_remote_post( $this->api_url . 'api/ecommerce/v2/woocommerce_listener', $args );
         }
 
