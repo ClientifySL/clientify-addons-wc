@@ -84,6 +84,35 @@ class Clientify_Helper {
 	}
 
 	/**
+	 * Dirección del contacto a partir de los datos guardados de un carrito abandonado.
+	 *
+	 * Cualquier campo puede faltar: los carritos guardados antes de la 1.1.5 no tienen
+	 * wcf_billing_city ni wcf_billing_country, y el checkout puede no pedir envío.
+	 * Se usa envío y, si falta, facturación (o al revés para calle, CP y provincia).
+	 *
+	 * @param  object $user_details other_fields deserializado del carrito.
+	 * @return array  dirección con 'type' => 1 y solo los campos con valor.
+	 */
+	public static function get_abandoned_cart_address( $user_details ) {
+		$field = function ( $name ) use ( $user_details ) {
+			return isset( $user_details->$name ) && is_scalar( $user_details->$name ) ? trim( (string) $user_details->$name ) : '';
+		};
+
+		$address = array(
+			'type'        => 1,
+			'street'      => implode( ', ', array_filter( array( $field( 'wcf_billing_address_1' ), $field( 'wcf_billing_address_2' ) ) ) ),
+			'city'        => $field( 'wcf_shipping_city' ) ?: $field( 'wcf_billing_city' ),
+			'country'     => $field( 'wcf_shipping_country' ) ?: $field( 'wcf_billing_country' ),
+			'postal_code' => $field( 'wcf_billing_postcode' ) ?: $field( 'wcf_shipping_postcode' ),
+			'state'       => $field( 'wcf_billing_state' ) ?: $field( 'wcf_shipping_state' ),
+		);
+
+		return array_filter( $address, function ( $value ) {
+			return $value !== '';
+		} );
+	}
+
+	/**
 	 * Get checkout url.
 	 *
 	 * @param  integer $post_id    post id.

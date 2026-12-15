@@ -2330,32 +2330,7 @@ function agregar_opcion_suscripcion($menu_items) {
 							);
 						}
 
-						$street = $user_details->wcf_billing_address_1 . $user_details->wcf_billing_address_2;
-						$city = $user_details->wcf_shipping_city;
-						$country = $user_details->wcf_shipping_country;
-						$postal_code = $user_details->wcf_billing_postcode;
-						$customer_address = array('type' => 1);
-
-						if ( $street ) {
-							$customer_address['street'] = $street;
-						}
-						if ( $city ) {
-							$customer_address['city'] = $city;
-						}
-						if ( $country ) {
-							$customer_address['country'] = $country;
-						}
-						if ( $postal_code ) {
-							$customer_address['postal_code'] = $postal_code;
-						}
-
-						if ( !empty($user_details->wcf_billing_state) ) {
-							$customer_address['state'] = $user_details->wcf_billing_state;
-							if ( empty($customer_address['state']) ) {
-								unset($customer_address['state']);
-							}
-						}
-						$data['contact']['addresses'][] = $customer_address;
+						$data['contact']['addresses'][] = Clientify_Helper::get_abandoned_cart_address($user_details);
 
 						if ( !empty($user_details->wcf_billing_company) ) {
 							$data['contact']['company'] = $user_details->wcf_billing_company;
