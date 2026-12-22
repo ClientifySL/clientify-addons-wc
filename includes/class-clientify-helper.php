@@ -34,6 +34,44 @@ class Clientify_Helper {
 	public function __construct() {
 	}
 
+	/**
+	 * Dominios desde los que Clientify sirve el script de analítica: el actual y el de las
+	 * tiendas conectadas con versiones anteriores.
+	 */
+	const ALLOWED_SCRIPT_HOSTS = array( 'static.clientify.com', 'apps.clientify.net' );
+
+	/**
+	 * Indica si la URL es un script de Clientify. El dominio se compara completo, no por
+	 * fragmento, y solo se acepta https.
+	 *
+	 * @param  mixed $url URL del script.
+	 * @return bool
+	 */
+	public static function is_allowed_script_url( $url ) {
+		if ( ! is_string( $url ) || $url === '' ) {
+			return false;
+		}
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || empty( $parts['scheme'] ) || empty( $parts['host'] ) ) {
+			return false;
+		}
+		return 'https' === strtolower( $parts['scheme'] )
+			&& in_array( strtolower( $parts['host'] ), self::ALLOWED_SCRIPT_HOSTS, true );
+	}
+
+	/**
+	 * Indica si el cliente marcó la casilla de comunicaciones comerciales en el checkout.
+	 *
+	 * Sin marcar no equivale a una revocación, así que quien llama debe omitir el dato en vez
+	 * de enviar 'revoke': Clientify borraría un consentimiento dado antes.
+	 *
+	 * @param  object $user_details other_fields deserializado del carrito.
+	 * @return bool
+	 */
+	public static function has_cart_marketing_consent( $user_details ) {
+		return isset( $user_details->wcf_marketing_consent ) && '1' === (string) $user_details->wcf_marketing_consent;
+	}
+
 	public static function parse_date_flexible( $date_str, $output_format = 'Y-m-d' ) {
 		$formats = [
 			'Y-m-d\TH:i:sP', 'Y-m-d\TH:i:s', 'Y-m-d H:i:s',

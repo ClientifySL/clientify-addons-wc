@@ -105,6 +105,7 @@ class Clientify_Addons_Admin {
 			'clientifyAdmin',
 			array(
 				'ajaxUrl'                 => admin_url( 'admin-ajax.php' ),
+				'settingsNonce'           => wp_create_nonce( 'clientify_admin_settings' ),
 				'syncSingleCartNonce'     => wp_create_nonce( 'clientify_sync_single_cart' ),
 				'cleanAbandonedCartsNonce' => wp_create_nonce( 'clientify_clean_abandoned_carts' ),
 			)

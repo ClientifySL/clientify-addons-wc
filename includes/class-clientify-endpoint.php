@@ -32,7 +32,7 @@ class Clientify_Endpoint {
 
         register_rest_route('clientify/v1', '/pluginhandling', array(
             'methods' => 'POST',
-            'permission_callback' => '__return_true',
+            'permission_callback' => array($this, 'privileged_permission_callback'),
             'callback' => array($this, 'plugin_handling'),
         ));
 
@@ -62,7 +62,7 @@ class Clientify_Endpoint {
         
         register_rest_route('clientify/v1', '/setscript', array(
             'methods' => 'POST',
-            'permission_callback' => array($this, 'privileged_permission_callback_permit'),
+            'permission_callback' => array($this, 'privileged_permission_callback'),
             'callback' => array($this, 'analitics_script'),
         ));
 
@@ -129,17 +129,15 @@ class Clientify_Endpoint {
     }
 
     public function privileged_permission_callback($request) {
-        if ($request->get_header('storekey') === get_option('CLIENTIFY_STORE_KEY')) {
-            return true;
-        } else {
-            return new WP_Error('rest_forbidden', __('Acceso denegado. Clave incorrecta.'), array('status' => 403));
-        }
-    }
+        $expected_key = (string) get_option('CLIENTIFY_STORE_KEY', '');
+        $received_key = (string) $request->get_header('storekey');
 
-    public function privileged_permission_callback_permit($request) {
-        
+        // Una clave vacía nunca es válida: la tienda todavía no se ha conectado.
+        if ($expected_key !== '' && $received_key !== '' && hash_equals($expected_key, $received_key)) {
             return true;
-        
+        }
+
+        return new WP_Error('rest_forbidden', __('Acceso denegado. Clave incorrecta.'), array('status' => 403));
     }
 
     function get_data_wordpress_server() {
@@ -594,7 +592,13 @@ class Clientify_Endpoint {
             if ($set_script === null) {
                 return new WP_REST_Response(array('message' => 'No script provided'), 400);
             }
-            
+
+            // Clientify envía un espacio para quitar el script al desconectar la tienda.
+            $set_script = is_string($set_script) ? trim($set_script) : null;
+            if ($set_script === null || ($set_script !== '' && !Clientify_Helper::is_allowed_script_url($set_script))) {
+                return new WP_REST_Response(array('message' => 'Script not allowed'), 400);
+            }
+
             $result = update_option('CLIENTIFY_SCRIPT', $set_script);
             
             if ($result) {
@@ -1430,6 +1434,10 @@ class Clientify_Endpoint {
 
                 $data['contact']['addresses'][] = Clientify_Helper::get_abandoned_cart_address($user_details);
 
+                if ( Clientify_Helper::has_cart_marketing_consent($user_details) ) {
+                    $data['contact']['gdpr_accept'] = 'accept';
+                }
+
                 if ( !empty($user_details->wcf_billing_company) ) {
                     $data['contact']['company'] = $user_details->wcf_billing_company;
                 }
@@ -1719,6 +1727,10 @@ class Clientify_Endpoint {
         }
 
         $data['contact']['addresses'][] = Clientify_Helper::get_abandoned_cart_address($user_details);
+
+        if ( Clientify_Helper::has_cart_marketing_consent($user_details) ) {
+            $data['contact']['gdpr_accept'] = 'accept';
+        }
 
         if ( !empty($user_details->wcf_billing_company) ) {
             $data['contact']['company'] = $user_details->wcf_billing_company;

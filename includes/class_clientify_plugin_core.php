@@ -78,6 +78,17 @@ class Clientify_Plugin_Core
 	}
 
 	/**
+	 * Corta la petición si no viene de la página de ajustes o el usuario no es administrador.
+	 */
+	private function require_admin_ajax() {
+		check_ajax_referer( 'clientify_admin_settings', 'security' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			$this->send_json( [ 'status' => 'error', 'message' => 'No tienes permisos para realizar esta acción.' ] );
+		}
+	}
+
+	/**
 	 * AJAX: enviar un solo carrito abandonado a Clientify (botón "Enviar" en el admin).
 	 */
 	function sync_single_abandoned_cart()
@@ -148,6 +159,8 @@ class Clientify_Plugin_Core
 
 	function connect_clientify()
 	{
+		$this->require_admin_ajax();
+
 		$key = ( isset( $_POST['apikey'] ) && $_POST['apikey'] !== '' )
 			? sanitize_text_field( $_POST['apikey'] )
 			: get_option( 'CLIENTIFY_API_KEY' );
@@ -280,7 +293,9 @@ class Clientify_Plugin_Core
 	 * @since    1.1.0
 	 */
 	function change_gdpr(){
-		$change_gdpr = $_POST['clientify_gdpr'];
+		$this->require_admin_ajax();
+
+		$change_gdpr = ! empty( $_POST['clientify_gdpr'] ) ? 1 : 0;
 		update_option('CLIENTIFY_GDPR', $change_gdpr);
 		$response = get_option('CLIENTIFY_GDPR');
 		echo wp_json_encode( $response );
@@ -294,8 +309,10 @@ class Clientify_Plugin_Core
 	 */
 	function disconnect_clientify()
 	{
-		$key = $_POST['apikey'] !=	'' ? $_POST['apikey'] : get_option('CLIENTIFY_API_KEY');
-		if ( $_POST['apikey'] != '' || get_option('CLIENTIFY_API_KEY') != '' ) {
+		$this->require_admin_ajax();
+
+		$key = ! empty( $_POST['apikey'] ) ? sanitize_text_field( wp_unslash( $_POST['apikey'] ) ) : get_option( 'CLIENTIFY_API_KEY' );
+		if ( ! empty( $key ) ) {
 			/* generate uid key for connect to clientify */
 			$endpoint_class = new Clientify_Endpoint();
 			$api = new Clientify_Api;
@@ -1370,7 +1387,7 @@ function mostrar_seccion_gestion_suscripcion() {
         $suscripcion = get_user_meta($user_id, 'suscripcion_newsletter', true);
 
         $contenido_suscripcion .= '<p class="form-row form-row-wide">';
-        $contenido_suscripcion .= '<input type="hidden" id="contact_clienti_id" name="contact_clienti_id" value="'.$user_id.'" />';
+        $contenido_suscripcion .= '<input type="hidden" name="clientify_subscription_nonce" value="' . esc_attr( wp_create_nonce( 'clientify_save_subscription' ) ) . '" />';
         $contenido_suscripcion .= '<input type="checkbox" id="suscripcion_newsletter" name="suscripcion_newsletter" value="1" ' . checked('accept', $suscripcion, false) . ' />';
         $contenido_suscripcion .= '<label for="suscripcion_newsletter">' . get_option('CLIENTIFY_GDPR_TEXT') . '</label>';
         $contenido_suscripcion .= '</p>';
@@ -1385,10 +1402,11 @@ function mostrar_seccion_gestion_suscripcion() {
 
 // En tu archivo functions.php o un archivo separado
 function guardar_suscripcion_contact_info() {
+	check_ajax_referer( 'clientify_save_subscription', 'security' );
 
-
-	if (isset($_POST['id_clienti_cus'])) {
-        $user_id = intval($_POST['id_clienti_cus']);
+	// Siempre el usuario de la sesión: el id nunca se toma de la petición.
+	$user_id = get_current_user_id();
+	if ( $user_id ) {
         if (isset($_POST['status_clienti_newsletter'])) {
             $status = $_POST['status_clienti_newsletter'];
 
@@ -2001,7 +2019,9 @@ function agregar_opcion_suscripcion($menu_items) {
 	function clientify_api_script(){
 
 		$bottom_script = get_option('CLIENTIFY_SCRIPT');
-		if ( !empty($bottom_script) ) {
+		// Se valida también al pintar: una tienda pudo guardar otro valor antes de la 1.1.11.
+		$bottom_script = is_string( $bottom_script ) ? trim( $bottom_script ) : '';
+		if ( Clientify_Helper::is_allowed_script_url( $bottom_script ) ) {
 			printf("<script src='%s'></script>",esc_attr($bottom_script));
 		}
 	}
@@ -2587,6 +2607,10 @@ function agregar_opcion_suscripcion($menu_items) {
 				'default'  => '',
 				'sanitize' => 'FILTER_SANITIZE_STRING',
 			),
+			'wcf_marketing_consent'   => array(
+				'default'  => '',
+				'sanitize' => 'FILTER_SANITIZE_STRING',
+			),
 			'wcf_post_id'             => array(
 				'default'  => 0,
 				'sanitize' => FILTER_SANITIZE_NUMBER_INT,
@@ -2691,7 +2715,8 @@ function agregar_opcion_suscripcion($menu_items) {
 				'wcf_last_name'           => $post_data['wcf_surname'],
 				'wcf_phone_number'        => $wcf_phone,
 				'wcf_location'            => $post_data['wcf_country'] . ', ' . $post_data['wcf_city'],
-				'wcf_shipping_cost'       => $shipping_cost
+				'wcf_shipping_cost'       => $shipping_cost,
+				'wcf_marketing_consent'   => '1' === $post_data['wcf_marketing_consent'] ? '1' : ''
 			);
 
 			// Cupon(es) aplicado(s) al carrito en el momento del abandono.

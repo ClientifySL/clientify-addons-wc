@@ -137,6 +137,7 @@ jQuery(document).ready(function () {
 			cache: false,
 			data: {
 				action: "connect_clientify",
+				security: clientifyAdmin.settingsNonce,
 				'apikey': apikey,
 				'order_process': orderProcess,
 				'gdpr_status': gdpr_status,
@@ -194,6 +195,7 @@ jQuery(document).ready(function () {
 			cache: false,
 			data: {
 				action: "disconnect_clientify",
+				security: clientifyAdmin.settingsNonce,
 				'apikey': apikey,
 			},
 			success: function(response) {
@@ -225,6 +227,7 @@ jQuery(document).ready(function () {
 
 		var requestData = {
 			action: "change_gdpr",
+			security: clientifyAdmin.settingsNonce,
 			clientify_gdpr: checkboxValue
 		};
 

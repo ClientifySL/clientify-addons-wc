@@ -3,6 +3,10 @@
 	console.log('init //')
 	let timer;
 	let iti = null;
+	// Casilla de comunicaciones comerciales: checkout clásico, bloques (WC 6.5-8.8) y bloques (WC 8.9+).
+	const CONSENT_SELECTOR =
+		'input[name="suscripcion_newsletter"], #clientify-gdpr-checkbox-block, input[type="checkbox"][id*="gdpr_consent"]';
+
 	const wcf_cart_abandonment = {
 
 		init() {
@@ -21,7 +25,7 @@
 
 			$( document ).on(
 				'keyup keypress change',
-				'#billing_email, #email ,#billing_phone, input.input-text, textarea.input-text, select,' +
+				'#billing_email, #email ,#billing_phone, input.input-text, textarea.input-text, select, ' + CONSENT_SELECTOR + ',' +
 					' .wc-block-checkout input, .wc-block-checkout select, .wc-block-components-address-form input, .wc-block-components-address-form select',
 				this._getCheckoutData
 			);
@@ -177,6 +181,7 @@
 				// along as a fallback, in case scraping the dial code out of the
 				// widget's DOM (_getPhoneWithPrefix) didn't pick it up in time.
 				const wcf_full_phone_number = jQuery( 'input[name="full_phone_number"]' ).val() || '';
+				const wcf_marketing_consent = jQuery( CONSENT_SELECTOR ).is( ':checked' ) ? '1' : '';
 				const data = {
 					action: 'clientify_save_cart_abandonment_data',
 					wcf_email,
@@ -202,6 +207,7 @@
 					wcf_shipping_postcode,
 					wcf_order_comments,
 					shipping_cost,
+					wcf_marketing_consent,
 					security: clientify_wcf_ca_vars._nonce,
 					wcf_post_id: clientify_wcf_ca_vars._post_id,
 				};
@@ -293,16 +299,14 @@ jQuery(document).ready(function ($) {
 		var urlParams = new URLSearchParams(formData);
 
 		// Obtener el valor de un parámetro específico
-		var contactClienteId = urlParams.get('contact_clienti_id');
 		var suscripcionNewsletter = urlParams.get('suscripcion_newsletter')
-		console.log(contactClienteId,suscripcionNewsletter)
         // Realiza la solicitud Ajax
         $.ajax({
             type: 'POST',
             url: clientify_wcf_ca_vars.ajaxurl,
             data: {
                 action: 'guardar_suscripcion_contact_info',
-                id_clienti_cus: contactClienteId,
+                security: urlParams.get('clientify_subscription_nonce'),
 				status_clienti_newsletter: suscripcionNewsletter
             },
             dataType: 'json',

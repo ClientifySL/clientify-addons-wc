@@ -245,11 +245,8 @@ class Clientify_Addons {
 				$this->loader->add_action( 'wp_ajax_cargar_contenido_suscripcion_endpoint', $register_custom_post_type, 'mostrar_seccion_gestion_suscripcion'  );
 				$this->loader->add_action( 'wp_ajax_nopriv_cargar_contenido_suscripcion_endpoint', $register_custom_post_type, 'mostrar_seccion_gestion_suscripcion'  );
 
-				$this->loader->add_action( 'wp_ajax_guardar_suscripcion', $register_custom_post_type, 'guardar_suscripcion'  );
-				$this->loader->add_action( 'wp_ajax_nopriv_guardar_suscripcion', $register_custom_post_type, 'guardar_suscripcion'  );
 
 				$this->loader->add_action('wp_ajax_guardar_suscripcion_contact_info', $register_custom_post_type,'guardar_suscripcion_contact_info');
-				$this->loader->add_action('wp_ajax_nopriv_guardar_suscripcion_contact_info', $register_custom_post_type,'guardar_suscripcion_contact_info');
 			}
 
 			/*Hook For clientify*/
@@ -302,13 +299,10 @@ class Clientify_Addons {
 		$this->loader->add_action('admin_menu', $register_custom_post_type, 'clientify_index', 10, 2);		
 		
 		$this->loader->add_action('wp_ajax_connect_clientify', $register_custom_post_type, 'connect_clientify');
-		$this->loader->add_action('wp_ajax_nopriv_connect_clientify', $register_custom_post_type, 'connect_clientify');
 		
 		$this->loader->add_action('wp_ajax_disconnect_clientify', $register_custom_post_type, 'disconnect_clientify');
-		$this->loader->add_action('wp_ajax_nopriv_disconnect_clientify', $register_custom_post_type, 'disconnect_clientify');
 		
 		$this->loader->add_action('wp_ajax_change_gdpr', $register_custom_post_type, 'change_gdpr');
-		$this->loader->add_action('wp_ajax_nopriv_change_gdpr', $register_custom_post_type, 'change_gdpr');
 
 		$this->loader->add_action('wp_ajax_clientify_sync_single_cart', $register_custom_post_type, 'sync_single_abandoned_cart');
 		$this->loader->add_action('wp_ajax_clientify_clean_abandoned_carts', $register_custom_post_type, 'clean_abandoned_carts_ajax');
