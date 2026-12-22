@@ -4,7 +4,7 @@ Tags: woocommerce, clientify, integration, CRM, ecommerce
 Requires at least: 4.0
 Tested up to: 6.2.2
 Requires PHP: 7.4.2
-Stable tag: 1.1.10
+Stable tag: 1.1.11
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,10 @@ directory take precedence. For example, `/assets/screenshot-1.png` would win ove
 2. This is the second screen shot
 
 == Changelog ==
+
+= 1.1.11 =
+* Seguridad: se refuerzan los permisos de las rutas y acciones del plugin. Se recomienda actualizar y volver a conectar la tienda desde los ajustes de Clientify.
+* Mejora: los carritos abandonados indican si el cliente aceptó recibir comunicaciones comerciales.
 
 = 1.1.10 =
 * Fix: la dirección de los carritos abandonados se envía a Clientify sin generar avisos en el log cuando faltan datos (por ejemplo en carritos guardados con versiones anteriores), y se completa la ciudad, el país, el código postal y la provincia con los datos de facturación o envío disponibles.
