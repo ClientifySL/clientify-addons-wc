@@ -1975,7 +1975,7 @@ function agregar_opcion_suscripcion($menu_items) {
 
 					'contact'    => $contact,
 					'status'     => 'ordered',
-					'order_date' => $order_data['date_created']->date('Y-m-d H:i:s'),
+					'order_date' => $order_data['date_created']->format('c'), // CTF-4520: con zona horaria; sin ella Clientify la leía como hora de Madrid.
 					'order_id'   => $order->get_id(),
 					'ecommerce'  => 'woocommerce',
 					'shop_name'  => get_option('blogname'),
