@@ -4,7 +4,7 @@ Tags: woocommerce, clientify, integration, CRM, ecommerce
 Requires at least: 4.0
 Tested up to: 6.2.2
 Requires PHP: 7.4.2
-Stable tag: 1.1.11
+Stable tag: 1.1.12
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -129,6 +129,9 @@ directory take precedence. For example, `/assets/screenshot-1.png` would win ove
 2. This is the second screen shot
 
 == Changelog ==
+
+= 1.1.12 =
+* Fix: la fecha del pedido se envía a Clientify con su zona horaria. En tiendas con una zona horaria distinta a la de España, el pedido aparecía en Clientify con una o dos horas de diferencia respecto a la hora real de compra.
 
 = 1.1.11 =
 * Seguridad: se refuerzan los permisos de las rutas y acciones del plugin. Se recomienda actualizar y volver a conectar la tienda desde los ajustes de Clientify.
